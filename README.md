@@ -1,21 +1,44 @@
-*Mini Scheduling Platform*
+ *Mini Scheduling Platform*
 
-Overview
-A simple appointment booking system where providers create services and availability slots, and customers book appointments.
-Built with .NET Core Web API and React (or HTML/JS). Enforces booking rules, prevents conflicts, and supports JWT authentication.
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-Tech Stack:
-Backend: ASP.NET Core, Entity Framework Core, SQL Server, JWT
 
-Setup:
+## 📖 Project Overview
+The Mini Scheduling Platform is a simple appointment booking system where service providers can create services and availability slots, and customers can browse services and book appointments. The system is built with .NET Core Web API. It enforces critical business rules like preventing overlapping bookings, validating availability, and restricting cancellations less than 1 hour before the start time.
+
+## ✨ Key Features
+- JWT-based authentication
+
+- Role-based access: Customer and Provider
+
+- Service management by providers
+
+- Availability slot management by providers
+
+- Booking creation with conflict checking
+
+- Booking cancellation rules
+
+- Layered Clean Architecture using Onion principles
+  
+
+## 🛠️ Tech Stack
+| **Backend** | .NET 8 / ASP.NET Core Web API |
+| **Database** | SQL Server (Relational) |
+| **ORM** | Entity Framework Core (Code-First) |
+| **Security** | JWT Authentication & BCrypt Password Hashing |
+| **Documentation** | Swagger (OpenAPI) |
+
+
+## 🚀 Getting Started
+### *Setup Environment:*
+
 1- Clone repo & restore packages
 
 2- Update DB connection in appsettings.json.
 
-3- Apply migrations:
+3- Apply migrations
 
 
-API Endpoints:
+### *API Endpoints:*
 
 . POST /api/auth/register – Register
 
@@ -34,7 +57,7 @@ API Endpoints:
 . PUT /api/bookings/{id}/cancel – Cancel booking (1 hour rule)
 
 
-Key Business Rules:
+### *Key Business Rules:*
 
 1. Bookings must be within provider availability
 
@@ -47,7 +70,7 @@ Key Business Rules:
 5. Cancellation restricted to ≥ 1 hour before start
    
 
-Assumptions:
+### *Assumptions:*
 
 . Users are either Customer or Provider
 
