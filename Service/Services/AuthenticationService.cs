@@ -1,6 +1,7 @@
 ﻿using Domain.Contracts;
 using Domain.Entities;
 using Domain.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -25,7 +26,7 @@ namespace Service.Services
         {
             var emailIsExist = await _unitOfWork._userRepository.IsEmailExist(registerDto.Email);
             if (emailIsExist)
-                return ResponseResult<string>.FailResponse("Email already exists");
+                return ResponseResult<string>.FailResponse("Email already exists" , statusCode: StatusCodes.Status400BadRequest);
             UserRole role = Enum.TryParse(registerDto.Role.ToString(), out UserRole userRole) ? userRole : UserRole.Customer;
             var passwordHashed = await GeneratePasswordHashAsync(registerDto.Password);
             var user = new User
@@ -34,7 +35,7 @@ namespace Service.Services
                 PasswordHash = passwordHashed,
                 FullName = registerDto.FullName,
                 Role = role,
-                CreatedAt = registerDto.CreatedAt
+                CreatedAt = DateTime.UtcNow,
             };
             await _unitOfWork._userRepository.AddAsync(user);
             await _unitOfWork.SaveChangesAsync();
@@ -52,7 +53,7 @@ namespace Service.Services
         {
             var user = await _unitOfWork._userRepository.GetByCriteriaAsync(u => u.Email == loginDto.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
-                return ResponseResult<UserToReturnDto>.FailResponse("Invalid email or password");
+                return ResponseResult<UserToReturnDto>.FailResponse("Invalid email or password" , statusCode: StatusCodes.Status400BadRequest);
             var jwtToken = GenerateJwtToken(user);
             var userToReturn = new UserToReturnDto
             {
@@ -68,7 +69,7 @@ namespace Service.Services
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role , user.Role.ToString()),
+                new Claim(ClaimTypes.Role , Enum.GetName(typeof(UserRole), user.Role) ?? "Customer"),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email),
@@ -82,7 +83,7 @@ namespace Service.Services
                 claims: claims,
                 signingCredentials: signingCredentials,
                 notBefore: DateTime.UtcNow,
-                expires: DateTime.UtcNow.AddMinutes(int.Parse(configuration["jwt:ExpirationInMinutes"]))
+                expires: DateTime.UtcNow.AddMinutes(int.Parse(configuration["JWT:ExpirationInMinutes"]))
             );
 
             return jwt;

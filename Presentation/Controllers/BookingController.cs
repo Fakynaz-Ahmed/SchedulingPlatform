@@ -3,11 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ServiceAbstraction;
 using Shared;
 using Shared.Dtos.Booking;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 
 namespace Presentation.Controllers
 {
@@ -23,7 +19,7 @@ namespace Presentation.Controllers
             return StatusCode(result.StatusCode, result);
         }
 
-        [HttpGet]
+        [HttpGet("my")]
         public async Task<ActionResult<ResponseResult<List<BookingResponseDto>>>> GetUserBookings()
         {
             var result = await _bookingService.GetUserBookings();

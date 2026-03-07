@@ -25,7 +25,7 @@ namespace SchedulingPlatform.Middlewares
 
                 await context.Response.WriteAsJsonAsync(new
                 {
-                    message = "Something went wrong. Please try again later."
+                    message = $"Something went wrong ({ex.Message})"
                 });
             }
         }

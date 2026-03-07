@@ -1,10 +1,8 @@
 ﻿using Microsoft.AspNetCore.Http;
 using ServiceAbstraction;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
+
+
 
 namespace Service.Services
 {
@@ -12,9 +10,12 @@ namespace Service.Services
     {
         public int GetCurrentUserId()
         {
-            var userIdClaim = _httpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);        
+            var user = _httpContextAccessor.HttpContext?.User;
+            var userIdClaim = user?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)
+                                                                     ?? user?.FindFirst("sub")
+                                                                     ?? user?.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")  ;        
             if (!(userIdClaim != null && int.TryParse(userIdClaim.Value, out int userId)))
-                   throw new Exception("User ID not found.");
+                   throw new Exception("User ID not found");
             return userId;
         }
     }

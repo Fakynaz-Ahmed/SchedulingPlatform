@@ -9,14 +9,14 @@ namespace Presentation.Controllers
     [Route("api/[Controller]")]
     public class AuthenticationController(IAuthenticationService _authenticationService): ControllerBase
     {
-        [HttpPost("Login")] 
+        [HttpPost("login")] 
         public async Task<ActionResult<ResponseResult<UserToReturnDto>>> Login(LoginDto loginDto)
         {
             var result = await _authenticationService.LoginAsync(loginDto);
             return StatusCode(result.StatusCode, result);
         }
 
-        [HttpPost("Register")] 
+        [HttpPost("register")] 
         public async Task<ActionResult<UserToReturnDto>> Register(RegisterDto registerDto)
         {
             var result = await _authenticationService.RegisterAsync(registerDto);

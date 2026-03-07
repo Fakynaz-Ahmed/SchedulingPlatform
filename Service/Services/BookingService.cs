@@ -4,12 +4,6 @@ using Microsoft.AspNetCore.Http;
 using ServiceAbstraction;
 using Shared;
 using Shared.Dtos.Booking;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Service.Services
 {
@@ -20,18 +14,18 @@ namespace Service.Services
             var currentUserId = _currentUserService.GetCurrentUserId();
             var service = await _unitOfWork._serviceRepository.GetByIdAsync(createBookingDto.ServiceId);
             if (service == null)
-                return ResponseResult<BookingResponseDto>.FailResponse("Service not found.");
+                return ResponseResult<BookingResponseDto>.FailResponse("Service not found" , statusCode: StatusCodes.Status404NotFound);
             if (service.ProviderId == currentUserId)
-                return ResponseResult<BookingResponseDto>.FailResponse("You cannot book your own service.");
+                return ResponseResult<BookingResponseDto>.FailResponse("You cannot book your own service" , statusCode: StatusCodes.Status400BadRequest);
             if (createBookingDto.StartTime < DateTime.Now)
-                return ResponseResult<BookingResponseDto>.FailResponse("Start time must be in the future.");
+                return ResponseResult<BookingResponseDto>.FailResponse("Start time must be in the future" , statusCode: StatusCodes.Status400BadRequest);
             var endTime = createBookingDto.StartTime.AddMinutes(service.DurationMinutes);
             var slot = await _unitOfWork._availabilityRepository.GetAvailableSlotAsync(service.ProviderId, createBookingDto.StartTime, endTime);
             if (slot == null)
-                return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is not available.");
+                return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is not available" , statusCode: StatusCodes.Status400BadRequest);
             bool BookingOverlap = await _unitOfWork._bookingRepository.GetOverlappingBookingAsync(service.Id, createBookingDto.StartTime, endTime);
             if (BookingOverlap)
-                return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is already booked.", statusCode: StatusCodes.Status409Conflict);
+                return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is already booked", statusCode: StatusCodes.Status409Conflict);
 
             var booking = new Domain.Entities.Booking
             {
@@ -51,7 +45,7 @@ namespace Service.Services
                 EndTime = booking.EndTime,
                 Status = booking.Status.ToString(),
             };
-            return ResponseResult<BookingResponseDto>.SuccessResponse(bookingResponseDto, "Booking created successfully.");
+            return ResponseResult<BookingResponseDto>.SuccessResponse(bookingResponseDto, "Booking created successfully");
         }
 
 
@@ -59,15 +53,18 @@ namespace Service.Services
         {
             var userId = _currentUserService.GetCurrentUserId();
             var user = await _unitOfWork._userRepository.GetByIdAsync(userId);
+            if (user == null)
+                return ResponseResult<List<BookingResponseDto>>.FailResponse("User not found" , statusCode: StatusCodes.Status404NotFound);
             var bookingResponseDtos = new List<BookingResponseDto>();
             if (user.Role.ToString() == "Provider")
             {
                 var Services = await _unitOfWork._serviceRepository.GetAllByProviderIdAsync(userId);
                 if (Services == null || Services.Count == 0)
-                    return ResponseResult<List<BookingResponseDto>>.SuccessResponse(new List<BookingResponseDto>(), "No bookings found for your services");
+                    return ResponseResult<List<BookingResponseDto>>.SuccessResponse(new List<BookingResponseDto>(), "No bookings found for your services", statusCode: StatusCodes.Status404NotFound);
                 bookingResponseDtos = Services.SelectMany(s => s.Bookings.Select(b => new BookingResponseDto
                 {
                     Id = b.Id,
+                    ServiceName = s.Name,
                     StartTime = b.StartTime,
                     EndTime = b.EndTime,
                     Status = b.Status.ToString(),
@@ -86,7 +83,7 @@ namespace Service.Services
                     Status = b.Status.ToString(),
                 }).ToList();
             }
-            return ResponseResult<List<BookingResponseDto>>.SuccessResponse(bookingResponseDtos, "Bookings retrieved successfully.");
+            return ResponseResult<List<BookingResponseDto>>.SuccessResponse(bookingResponseDtos, "Bookings retrieved successfully");
         }
 
 
@@ -95,18 +92,18 @@ namespace Service.Services
             var userId = _currentUserService.GetCurrentUserId();
             var booking = await _unitOfWork._bookingRepository.GetByIdAsync(bookingId);
             if (booking == null)
-                return ResponseResult<string>.FailResponse("Booking not found");
+                return ResponseResult<string>.FailResponse("Booking not found" , statusCode: StatusCodes.Status404NotFound);
             if (booking.CustomerId != userId)
-                return ResponseResult<string>.FailResponse("You can not cancel");
+                return ResponseResult<string>.FailResponse("You can not cancel", statusCode: StatusCodes.Status400BadRequest);
             if (booking.Status == BookingStatus.Cancelled)
-                return ResponseResult<string>.FailResponse("Booking is already cancelled.");
+                return ResponseResult<string>.FailResponse("Booking is already cancelled" , statusCode: StatusCodes.Status400BadRequest);
             if (booking.StartTime - DateTime.Now < TimeSpan.FromHours(1))
-                return ResponseResult<string>.FailResponse("Cannot cancel a booking that has already started.");
+                return ResponseResult<string>.FailResponse("Cannot cancel a booking that has already started" , statusCode: StatusCodes.Status400BadRequest);
 
             booking.Status = BookingStatus.Cancelled;
             await _unitOfWork._bookingRepository.UpdateAsync(booking);
             await _unitOfWork.SaveChangesAsync();
-            return ResponseResult<string>.SuccessResponse("Booking cancelled successfully.");
+            return ResponseResult<string>.SuccessResponse("Booking cancelled successfully");
         }
 
     }
