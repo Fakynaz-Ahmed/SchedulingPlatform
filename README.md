@@ -1,4 +1,5 @@
- *Mini Scheduling Platform*
+## *Mini Scheduling Platform*
+ 
 
 
 ## 📖 Project Overview
