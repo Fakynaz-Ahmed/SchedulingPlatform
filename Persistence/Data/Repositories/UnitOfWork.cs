@@ -1,4 +1,5 @@
 ﻿using Domain.Contracts;
+using Microsoft.EntityFrameworkCore.Storage;
 using ServiceAbstraction;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ namespace Persistence.Data.Repositories
     public class UnitOfWork : IUnitOfWork
     {
         private readonly ApplicationDbContext _dbContext;
+        private IDbContextTransaction _transaction;
         public IUserRepository _userRepository { get; }
         public IServiceRepository _serviceRepository { get; }
         public IAvailabilityRepository _availabilityRepository { get; }
@@ -24,6 +26,21 @@ namespace Persistence.Data.Repositories
             _bookingRepository = bookingRepository;
         }
         public async Task<int> SaveChangesAsync() => await _dbContext.SaveChangesAsync();
+        public async Task BeginTransactionAsync() => _transaction = await _dbContext.Database.BeginTransactionAsync();
+        public async Task CommitTransactionAsync()
+        {
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+                await _transaction.CommitAsync();
+            }
+            catch
+            {
+                await RollbackTransactionAsync();
+                throw;
+            }
+        }
+        public async Task RollbackTransactionAsync() => await _transaction.RollbackAsync();
 
     }
 }
