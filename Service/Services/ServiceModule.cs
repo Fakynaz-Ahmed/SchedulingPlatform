@@ -61,6 +61,7 @@ namespace Service.Services
 
             var serviceDtos = services.Select(s => new ServiceResponseDto
             {
+                Id = s.Id,
                 Name = s.Name,
                 Description = s.Description,
                 DurationMinutes = s.DurationMinutes,

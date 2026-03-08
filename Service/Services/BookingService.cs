@@ -20,13 +20,14 @@ namespace Service.Services
                     return ResponseResult<BookingResponseDto>.FailResponse("Service not found", statusCode: StatusCodes.Status404NotFound);
                 if (service.ProviderId == currentUserId)
                     return ResponseResult<BookingResponseDto>.FailResponse("You cannot book your own service", statusCode: StatusCodes.Status400BadRequest);
-                if (createBookingDto.StartTime < DateTime.Now)
+                var startTime = createBookingDto.StartTime.ToUniversalTime();
+                if (startTime < DateTime.UtcNow)
                     return ResponseResult<BookingResponseDto>.FailResponse("Start time must be in the future", statusCode: StatusCodes.Status400BadRequest);
-                var endTime = createBookingDto.StartTime.AddMinutes(service.DurationMinutes);
-                var slot = await _unitOfWork._availabilityRepository.GetAvailableSlotAsync(service.ProviderId, createBookingDto.StartTime, endTime);
+                var endTime = startTime.AddMinutes(service.DurationMinutes);
+                var slot = await _unitOfWork._availabilityRepository.GetAvailableSlotAsync(service.ProviderId, startTime, endTime);
                 if (slot == null)
                     return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is not available", statusCode: StatusCodes.Status400BadRequest);
-                bool BookingOverlap = await _unitOfWork._bookingRepository.GetOverlappingBookingAsync(service.Id, createBookingDto.StartTime, endTime);
+                bool BookingOverlap = await _unitOfWork._bookingRepository.GetOverlappingBookingAsync(service.Id, startTime, endTime);
                 if (BookingOverlap)
                     return ResponseResult<BookingResponseDto>.FailResponse("The selected time slot is already booked", statusCode: StatusCodes.Status409Conflict);
 
@@ -34,10 +35,10 @@ namespace Service.Services
                 {
                     CustomerId = currentUserId,
                     ServiceId = createBookingDto.ServiceId,
-                    StartTime = createBookingDto.StartTime,
+                    StartTime = startTime,
                     EndTime = endTime,
                     Status = BookingStatus.Confirmed,
-                    CreatedAt = DateTime.Now
+                    CreatedAt = DateTime.UtcNow
                 };
                 await _unitOfWork._bookingRepository.AddAsync(booking);
                 await _unitOfWork.SaveChangesAsync();
@@ -87,6 +88,8 @@ namespace Service.Services
                 bookingResponseDtos = bookings.Select(b => new BookingResponseDto
                 {
                     Id = b.Id,
+                    CustomerId = b.CustomerId,
+                    ServiceName = b.Service.Name,
                     StartTime = b.StartTime,
                     EndTime = b.EndTime,
                     Status = b.Status.ToString(),
