@@ -1,0 +1,37 @@
+version: '3.9'
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: SQLServer
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - scheduling-net
+
+  schedulingplatform:
+    build:
+      context: .
+      dockerfile: SchedulingPlatform/Dockerfile
+    container_name: schedulingplatform-api
+    depends_on:
+      - db
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=db;Database=SchedulingPlatformDB;User Id=sa;Password=YourStrong!Passw0rd;
+      - ASPNETCORE_ENVIRONMENT=Development
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    networks:
+      - scheduling-net
+
+volumes:
+  sql_data:
+
+networks:
+  scheduling-net:
