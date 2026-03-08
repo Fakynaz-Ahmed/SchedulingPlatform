@@ -34,7 +34,10 @@ namespace Service.Services
                 ProviderId = providerId
             };
             await _unitOfWork._serviceRepository.AddAsync(service);
-            await _unitOfWork.SaveChangesAsync();
+            var rowsAffected = await _unitOfWork.SaveChangesAsync();
+            if(rowsAffected <= 0)
+                return ResponseResult<string>.FailResponse("Failed to create service" , statusCode: StatusCodes.Status500InternalServerError);
+            _memoryCache.Remove("servicesList");
             return ResponseResult<string>.SuccessResponse(service.Id.ToString(), "Service created successfully");
         }
 
@@ -45,7 +48,7 @@ namespace Service.Services
             if (pageSize <= 0)
                 return ResponseResult<List<ServiceResponseDto>>.FailResponse("Page size must be greater than zero" , statusCode: StatusCodes.Status400BadRequest);
 
-            string cacheKey = "servicesList";
+            string cacheKey = $"servicesList_Page{pageNumber}_Size{pageSize}_Search{nameToSearch ?? ""}";
             if (!_memoryCache.TryGetValue(cacheKey, out IEnumerable<Domain.Entities.Service> services))
             {
                 services = await _unitOfWork._serviceRepository.GetAllAsync(pageNumber, pageSize, nameToSearch);
