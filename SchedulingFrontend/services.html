@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body onload="loadServices(); showProviderPanel();">
+
+<div class="container">
+
+<h1>Services</h1>
+
+<div class="search-box">
+
+<input id="search" placeholder="Search service">
+
+<button onclick="loadServices()">Search</button>
+
+</div>
+
+
+<!-- Provider buttons ثابتة في HTML -->
+<div class="provider-actions" id="providerPanel" style="display:none;">
+    <button onclick="openCreateService()">Create Service</button>
+    <button onclick="openCreateAvailability()">Add Availability Slot</button>
+</div>
+
+<div id="services" class="services-grid"></div>
+
+<br>
+
+<div class="bookings-link-container">
+  <a class="bookings-link" href="mybookings.html">My Bookings</a>
+</div>
+
+<!-- Create Service Modal -->
+<div id="createServiceForm" class="modal" style="display:none;">
+  <div class="modal-content">
+    <span class="close" onclick="closeCreateService()">&times;</span>
+    <h3>Create Service</h3>
+    <input id="name" placeholder="Service Name">
+    <input id="description" placeholder="Description">
+    <input id="duration" type="number" placeholder="Duration in minutes">
+    <input id="price" type="number" placeholder="Price">
+    <button type="button" onclick="createService()">Create</button>
+  </div>
+</div>
+
+
+<!-- Create Availability Modal -->
+<div id="createAvailabilityForm" class="modal" style="display:none;">
+  <div class="modal-content">
+    <span class="close" onclick="closeCreateAvailability()">&times;</span>
+    <h3>Add Availability Slot</h3>
+    <input id="start" type="datetime-local" placeholder="Start Time">
+    <input id="end" type="datetime-local" placeholder="End Time">
+    <button type="button" onclick="createAvailability()">Create</button>
+  </div>
+</div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+
+</html>
