@@ -26,7 +26,8 @@ namespace Persistence.Data.Repositories
 
         public IEnumerable<Booking> GetAllByCustomerIdAsync(int customerId)
         {
-            return  _dbContext.Bookings.Where(b => b.CustomerId == customerId && b.Status != BookingStatus.Cancelled);
+            return  _dbContext.Bookings.Where(b => b.CustomerId == customerId && b.Status != BookingStatus.Cancelled)
+                                       .Include(b => b.Service);
         }
         
 
