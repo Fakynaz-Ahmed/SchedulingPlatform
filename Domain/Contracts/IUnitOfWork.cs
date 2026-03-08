@@ -8,5 +8,8 @@ namespace Domain.Contracts
         IAvailabilityRepository _availabilityRepository { get; }
         IBookingRepository _bookingRepository { get; }
         Task<int> SaveChangesAsync();
+        Task BeginTransactionAsync();
+        Task CommitTransactionAsync();
+        Task RollbackTransactionAsync();
     }
 }

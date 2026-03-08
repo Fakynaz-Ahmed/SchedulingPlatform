@@ -64,7 +64,7 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
-
+builder.Services.AddMemoryCache();
 var app = builder.Build();
 app.UseCors();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -76,6 +76,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

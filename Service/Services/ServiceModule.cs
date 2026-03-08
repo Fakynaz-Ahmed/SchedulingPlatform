@@ -1,6 +1,7 @@
 ﻿using Domain.Contracts;
 using Domain.Entities;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using ServiceAbstraction;
 using Shared;
 using Shared.Dtos.ServiceModule;
@@ -9,7 +10,7 @@ using System;
 
 namespace Service.Services
 {
-    public class ServiceModule(IUnitOfWork _unitOfWork , ICurrentUserService _currentUserService) : IServiceModule
+    public class ServiceModule(IUnitOfWork _unitOfWork , ICurrentUserService _currentUserService , IMemoryCache _memoryCache) : IServiceModule
     {
         public async Task<ResponseResult<string>> CreateServiceAsync(CreateServiceDto createServiceDto)
         {
@@ -33,7 +34,10 @@ namespace Service.Services
                 ProviderId = providerId
             };
             await _unitOfWork._serviceRepository.AddAsync(service);
-            await _unitOfWork.SaveChangesAsync();
+            var rowsAffected = await _unitOfWork.SaveChangesAsync();
+            if(rowsAffected <= 0)
+                return ResponseResult<string>.FailResponse("Failed to create service" , statusCode: StatusCodes.Status500InternalServerError);
+            _memoryCache.Remove("servicesList");
             return ResponseResult<string>.SuccessResponse(service.Id.ToString(), "Service created successfully");
         }
 
@@ -43,9 +47,17 @@ namespace Service.Services
                 return ResponseResult<List<ServiceResponseDto>>.FailResponse("Page number must be greater than zero" , statusCode: StatusCodes.Status400BadRequest);
             if (pageSize <= 0)
                 return ResponseResult<List<ServiceResponseDto>>.FailResponse("Page size must be greater than zero" , statusCode: StatusCodes.Status400BadRequest);
-            var services = await _unitOfWork._serviceRepository.GetAllAsync(pageNumber, pageSize, nameToSearch);
-            if (services == null)
-                return ResponseResult<List<ServiceResponseDto>>.SuccessResponse([], "Services retrieved successfully");
+
+            string cacheKey = $"servicesList_Page{pageNumber}_Size{pageSize}_Search{nameToSearch ?? ""}";
+            if (!_memoryCache.TryGetValue(cacheKey, out IEnumerable<Domain.Entities.Service> services))
+            {
+                services = await _unitOfWork._serviceRepository.GetAllAsync(pageNumber, pageSize, nameToSearch);
+                if (services == null)
+                    return ResponseResult<List<ServiceResponseDto>>.SuccessResponse([], "No services yet");
+                var cacheEntryOptions = new MemoryCacheEntryOptions()
+                                        .SetSlidingExpiration(TimeSpan.FromMinutes(5));
+                _memoryCache.Set(cacheKey, services, cacheEntryOptions);
+            }
 
             var serviceDtos = services.Select(s => new ServiceResponseDto
             {
